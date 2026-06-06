@@ -25,6 +25,11 @@ logging.basicConfig(
     level=getattr(logging, cfg.log_level, logging.INFO),
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
+# Silence loggers that would leak secrets (spec §11): httpx logs the full
+# sendMessage URL incl. the bot token; uvicorn's access log records the webhook
+# path incl. STATUSPAGE_SECRET (disabled via --no-access-log in the Dockerfile).
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 log = logging.getLogger("relay")
 
 _background_tasks: set[asyncio.Task] = set()
