@@ -1,0 +1,30 @@
+# Deployment for the shared-Caddy VPS (scriptlab.duckdns.org).
+#
+# The host already runs a `reverse-proxy` (Caddy 2) container that terminates
+# TLS for the domain and forwards over the external `mcp-shared` network — so
+# this service ships WITHOUT its own Caddy and publishes NO host ports. Caddy
+# reaches it at `claude-status-relay:8099`. (See deploy/caddy-snippet.caddy.)
+#
+# For a standalone deploy on a fresh host, use the bundled-Caddy variant from
+# the spec (docs/statuspage-telegram-relay-spec.md §10) instead.
+services:
+  claude-status-relay:
+    build: .
+    container_name: claude-status-relay
+    restart: unless-stopped
+    env_file: .env
+    expose: ["8099"]
+    stop_grace_period: 15s  # > the bounded 8s shutdown drain in app/main.py
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8099/healthz').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - default
+      - mcp-shared
+
+networks:
+  mcp-shared:
+    external: true

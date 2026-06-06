@@ -1,0 +1,15 @@
+# Add this block inside the `scriptlab.duckdns.org { … }` site block in
+# ~/reverse-proxy/Caddyfile, then hot-reload:
+#
+#   sudo docker exec reverse-proxy caddy reload --config /etc/caddy/Caddyfile
+#
+# `handle_path` strips the /claude-status prefix, so the relay (which serves
+# from `/`) sees `/webhook/<secret>` and `/healthz` unchanged.
+#
+# Public URLs after this is live:
+#   https://scriptlab.duckdns.org/claude-status/healthz
+#   https://scriptlab.duckdns.org/claude-status/webhook/<STATUSPAGE_SECRET>
+
+handle_path /claude-status* {
+    reverse_proxy claude-status-relay:8099
+}
