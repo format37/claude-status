@@ -2,7 +2,8 @@
 
 Adapter that receives [`status.claude.com`](https://status.claude.com) webhooks
 (Atlassian Statuspage) and forwards each incident / component update to a
-Telegram chat via the Bot API. Statuspage can only POST a fixed JSON body and
+Telegram chat via the Bot API — in production, the
+[t.me/status_claude_com](https://t.me/status_claude_com) channel. Statuspage can only POST a fixed JSON body and
 Telegram has no incoming-webhook concept, so this small FastAPI service bridges
 the two.
 
@@ -28,7 +29,7 @@ response within 30 s or it quarantines the subscription (spec §8 D1).
 | Variable | Required | Default | Notes |
 |---|---|---|---|
 | `TG_BOT_TOKEN` | yes | — | BotFather token |
-| `TG_CHAT_ID` | yes | — | comma-separated for fan-out |
+| `TG_CHAT_ID` | yes | — | `-100…` id or `@username`; comma-separated for fan-out |
 | `STATUSPAGE_SECRET` | recommended | "" (auth off) | `openssl rand -hex 16` |
 | `WEBHOOK_PATH` | no | `/webhook` | base path before the secret |
 | `LOG_LEVEL` | no | `INFO` | |
@@ -61,13 +62,15 @@ ports** (`docker-compose.yml` reflects that).
 cd ~ && git clone https://github.com/format37/claude-status.git
 cd claude-status
 
-# .env — reuse the existing notification bot + a fresh secret
-{
-  echo "TG_BOT_TOKEN=$(grep -oP '^TELEGRAM_TOKEN=\K.*' ~/mcp-telegram/.env)"
-  echo "TG_CHAT_ID=$(grep -oP '^TELEGRAM_CHAT=\K.*' ~/mcp-telegram/.env)"
-  echo "STATUSPAGE_SECRET=$(openssl rand -hex 16)"
-  echo "LOG_LEVEL=INFO"
-} > .env
+# .env — dedicated bot + a fresh secret. @relaybot must be an administrator
+# of the target channel with the "Post messages" right; -1003993601384 is the
+# numeric id of t.me/status_claude_com (numeric ids survive channel renames).
+cat > .env <<EOF
+TG_BOT_TOKEN=<@relaybot token from @BotFather>
+TG_CHAT_ID=-1003993601384
+STATUSPAGE_SECRET=$(openssl rand -hex 16)
+LOG_LEVEL=INFO
+EOF
 
 ./compose.sh
 ```
